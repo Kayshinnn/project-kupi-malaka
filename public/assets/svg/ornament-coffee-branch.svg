@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- Main arching coffee branch stem -->
+  <path d="M14 104 C 28 74, 54 44, 102 18"/>
+  <!-- Upper-left coffee leaf -->
+  <path d="M44 62 C 30 50, 26 32, 34 22 C 46 28, 54 44, 44 62 Z"/>
+  <path d="M44 62 C 40 48, 37 36, 34 24"/>
+  <!-- Lower-right coffee leaf -->
+  <path d="M52 54 C 66 56, 82 64, 88 76 C 74 78, 58 70, 52 54 Z"/>
+  <path d="M52 54 C 64 60, 74 67, 84 74"/>
+  <!-- Top-mid coffee leaf -->
+  <path d="M72 36 C 62 24, 62 12, 70 6 C 80 12, 82 24, 72 36 Z"/>
+  <path d="M72 36 C 71 24, 71 16, 70 8"/>
+  <!-- Lower-left small leaf -->
+  <path d="M28 82 C 16 78, 10 66, 12 56 C 22 60, 30 70, 28 82 Z"/>
+  <!-- Delicate coffee cherries along branch -->
+  <circle cx="58" cy="48" r="3.5"/>
+  <circle cx="64" cy="43" r="3"/>
+  <circle cx="84" cy="29" r="3.2"/>
+</svg>

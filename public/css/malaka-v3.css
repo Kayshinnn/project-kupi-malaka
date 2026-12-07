@@ -1,0 +1,273 @@
+/* ==========================================================================
+   KUPI MALAKA V3 — CLEAN, WARM & ANTI-AI-SLOP DESIGN + MOTION SYSTEM
+   Compliant with DESIGN_PRD v2.0 & MOTION_PRD v1.0
+   ========================================================================== */
+
+:root {
+  /* Design System Tokens (Warm Light) */
+  --bg-primary: #FAF8F5;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2EFE9;
+  --text-primary: #1E1B18;
+  --text-secondary: #5C564F;
+  --text-muted: #8A8279;
+  --border-hairline: #E6E1D8;
+  --accent-brand: #082894;
+  --accent-brand-hover: #061E70;
+  --accent-ornament: #697EB3;
+  --accent-text: #FFFFFF;
+
+  /* Motion Design System Tokens (MOTION_PRD v1.0 Section 2) */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-micro: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --dur-micro: 200ms;
+  --dur-press: 100ms;
+  --dur-page-exit: 200ms;
+  --dur-page-enter: 360ms;
+  --dur-reveal: 600ms;
+  --dist-slide-page: 14px;
+  --dist-slide-page-exit: -10px;
+  --dist-reveal: 14px;
+  --stagger-step: 70ms;
+  --lift-hover: -2px;
+}
+
+/* Cross-Document MPA Subtle Fade-Slide View Transitions (<= 560ms total) */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes kmPageExit {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(var(--dist-slide-page-exit)); }
+}
+
+@keyframes kmPageEnter {
+  from { opacity: 0; transform: translateY(var(--dist-slide-page)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+::view-transition-old(root) {
+  animation: kmPageExit var(--dur-page-exit) var(--ease-exit) both;
+}
+
+::view-transition-new(root) {
+  animation: kmPageEnter var(--dur-page-enter) var(--ease-editorial) both;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 16px;
+  line-height: 1.65;
+  margin: 0;
+  overflow-x: hidden;
+  animation: kmPageEnter var(--dur-page-enter) var(--ease-editorial) both;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   CAPSULE BUTTONS — Micro-Lift (-2px, 200ms) + Press Feedback (100ms)
+   ========================================================================== */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 24px;
+  border-radius: 9999px;
+  background-color: var(--accent-brand);
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  border: 1px solid var(--accent-brand);
+  transition: transform var(--dur-micro) var(--ease-micro),
+              background-color var(--dur-micro) var(--ease-micro),
+              border-color var(--dur-micro) var(--ease-micro);
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn-primary:hover {
+  transform: translateY(var(--lift-hover));
+  background-color: var(--accent-brand-hover);
+  border-color: var(--accent-brand-hover);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: var(--dur-press);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 24px;
+  border-radius: 9999px;
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  border: 1px solid var(--border-hairline);
+  transition: transform var(--dur-micro) var(--ease-micro),
+              background-color var(--dur-micro) var(--ease-micro),
+              border-color var(--dur-micro) var(--ease-micro);
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn-secondary:hover {
+  transform: translateY(var(--lift-hover));
+  background-color: #E9E4DB;
+  border-color: #C9BFB2;
+}
+.btn-secondary:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: var(--dur-press);
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  border: 1px solid var(--border-hairline);
+  transition: transform var(--dur-micro) var(--ease-micro),
+              background-color var(--dur-micro) var(--ease-micro),
+              border-color var(--dur-micro) var(--ease-micro);
+  text-decoration: none;
+}
+.btn-back:hover {
+  transform: translateY(var(--lift-hover));
+  background-color: #E9E4DB;
+  border-color: #C9BFB2;
+}
+.btn-back:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: var(--dur-press);
+}
+
+/* ==========================================================================
+   CATALOG CARD — Micro-Lift (-2px, 200ms) + Subtle Neutral Shadow
+   ========================================================================== */
+.catalog-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform var(--dur-micro) var(--ease-micro),
+              border-color var(--dur-micro) var(--ease-micro),
+              box-shadow var(--dur-micro) var(--ease-micro);
+}
+.catalog-card:hover {
+  transform: translateY(var(--lift-hover));
+  border-color: #C9BFB2;
+  box-shadow: 0 4px 12px rgba(30, 27, 24, 0.06);
+}
+.catalog-card img {
+  transition: transform 350ms var(--ease-editorial);
+}
+.catalog-card:hover img {
+  transform: scale(1.02);
+}
+
+/* Clean Form Inputs */
+.input-warm {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  font-size: 15px;
+  transition: border-color var(--dur-micro) var(--ease-micro);
+}
+.input-warm::placeholder {
+  color: var(--text-muted);
+}
+.input-warm:focus {
+  outline: none;
+  border-color: var(--accent-brand);
+}
+
+/* ==========================================================================
+   SCROLL REVEAL — Gentle Stagger (Play Once, translateY 14px -> 0, 600ms)
+   ========================================================================== */
+[data-reveal],
+[data-hero-reveal] {
+  opacity: 0;
+  transform: translateY(var(--dist-reveal));
+  transition: opacity var(--dur-reveal) var(--ease-editorial),
+              transform var(--dur-reveal) var(--ease-editorial);
+}
+
+[data-reveal].is-visible,
+[data-hero-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Organic Monoline SVG Ornaments (Quiet Rule: zero self-animation) */
+.ornament-svg {
+  color: var(--accent-ornament);
+  opacity: 0.78;
+  pointer-events: none;
+  user-select: none;
+}
+
+.section-ornamented {
+  overflow-x: clip;
+}
+
+[x-cloak] { display: none !important; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ==========================================================================
+   ACCESSIBILITY — Prefers Reduced Motion (Mandatory PRD Section 5)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-reveal],
+  [data-hero-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
