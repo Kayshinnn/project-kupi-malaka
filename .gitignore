@@ -20,7 +20,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
-/vendor
+# /vendor  (sengaja TIDAK diabaikan: hosting securehub25 hanya "Git Pull", tanpa composer install)
 _ide_helper.php
 Homestead.json
 Homestead.yaml
