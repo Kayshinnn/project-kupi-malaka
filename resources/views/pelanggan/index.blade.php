@@ -20,7 +20,7 @@
 <div id="root"></div>
 
 <script type="text/babel">
-const { useState, useMemo, useEffect } = React;
+const { useState, useMemo, useEffect, useRef } = React;
 const rp = n => "Rp " + new Intl.NumberFormat("id-ID").format(Number(n) || 0);
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
@@ -97,6 +97,71 @@ function App() {
     const [errorMsg, setErrorMsg] = useState('');
     const [activeOrder, setActiveOrder] = useState(null);
     const [qrisUrl, setQrisUrl] = useState(null);
+    const cartBtnRef = useRef(null);
+    const [cartBump, setCartBump] = useState(false);
+
+    const triggerFlyToCart = (qty) => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        // Selalu mulai dari tengah viewport (statis) menuju tombol Keranjang di kanan atas
+        // agar jarak tempuh dan kecepatan selalu seragam meski halaman sedang di-scroll jauh
+        requestAnimationFrame(() => {
+            const target = cartBtnRef.current;
+            if (!target) return;
+
+            const targetRect = target.getBoundingClientRect();
+            const startX = window.innerWidth / 2 - 20;
+            const startY = window.innerHeight / 2 - 20;
+            const endX = targetRect.left + targetRect.width / 2 - 20;
+            const endY = targetRect.top + targetRect.height / 2 - 20;
+            const dx = endX - startX;
+            const dy = endY - startY;
+
+            const flyer = document.createElement('div');
+            flyer.setAttribute('aria-hidden', 'true');
+            flyer.textContent = `+${qty || 1}`;
+            flyer.style.cssText = `
+                position: fixed;
+                left: ${startX}px;
+                top: ${startY}px;
+                width: 40px;
+                height: 40px;
+                border-radius: 9999px;
+                background: #082894;
+                color: #FFFFFF;
+                border: 2px solid #FFFFFF;
+                font-size: 14px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                pointer-events: none;
+                box-shadow: 0 4px 12px rgba(8, 40, 148, 0.28);
+            `;
+            document.body.appendChild(flyer);
+
+            const anim = flyer.animate(
+                [
+                    { transform: 'translate3d(0px, 0px, 0) scale(1.15)', opacity: 1, offset: 0 },
+                    { transform: `translate3d(${dx * 0.45}px, ${dy * 0.5 - 36}px, 0) scale(1)`, opacity: 1, offset: 0.45 },
+                    { transform: `translate3d(${dx * 0.92}px, ${dy * 0.92}px, 0) scale(0.75)`, opacity: 1, offset: 0.88 },
+                    { transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.45)`, opacity: 0, offset: 1 }
+                ],
+                {
+                    duration: 950,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    fill: 'forwards'
+                }
+            );
+
+            anim.onfinish = () => {
+                flyer.remove();
+                setCartBump(true);
+                setTimeout(() => setCartBump(false), 220);
+            };
+        });
+    };
 
     const filteredMenus = useMemo(() => {
         return MENUS.filter(m => {
@@ -146,6 +211,7 @@ function App() {
 
     const addToCart = () => {
         if (!selectedItem) return;
+        const addedQty = detailQty;
         const picked = detailAddonList.filter(a => detailAddons[a.n] > 0).map(a => ({ name: a.n, price: a.p, qty: detailAddons[a.n] }));
         const key = selectedItem.id + '|' + picked.map(p => `${p.name}:${p.qty}`).join(',');
         setCart(prev => {
@@ -169,6 +235,7 @@ function App() {
             }];
         });
         setSelectedItem(null);
+        triggerFlyToCart(addedQty);
     };
 
     const updateCartQty = (idx, delta) => {
@@ -265,51 +332,39 @@ function App() {
         }
     };
 
-    /* SCREEN 1: WARM LIGHT WELCOME */
+    /* SCREEN 1: MOBILE-FIRST MINIMAL WELCOME (Dine In & Take Away ONLY) */
     if (screen === 'welcome') {
         return (
             <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
                 <header className="border-b border-[#E6E1D8]">
-                    <div className="max-w-[1160px] mx-auto px-5 md:px-8 h-[72px] flex items-center justify-between">
-                        <a href="/" className="flex items-center gap-3">
+                    <div className="max-w-[1160px] mx-auto px-5 md:px-8 h-[68px] flex items-center justify-center sm:justify-start">
+                        <div className="flex items-center gap-3">
                             <img src="{{ asset('images/logo-km.jpg') }}" alt="Kupi Malaka" className="w-9 h-9 rounded-full object-contain bg-white border border-[#E6E1D8] p-1"/>
                             <span className="text-[16px] font-semibold text-[#1E1B18]">Kupi Malaka</span>
-                        </a>
-                        <a href="/" className="btn-back"><ArrowLeftIcon/> Beranda</a>
+                        </div>
                     </div>
                 </header>
 
-                <main className="flex-1 flex items-center justify-center px-5 py-14">
-                    <div className="max-w-[520px] w-full space-y-8">
-                        <div className="space-y-3">
-                            <p className="text-[13px] font-medium text-[#8A8279]">Pemesanan Mandiri</p>
-                            <h1 className="text-[32px] md:text-[42px] font-semibold text-[#1E1B18] leading-[1.15] tracking-[-0.025em]">
-                                Pilih cara menikmati pesanan Anda.
+                <main className="flex-1 flex items-center justify-center px-5 pb-24 pt-6">
+                    <div className="max-w-[360px] w-full space-y-6 text-center">
+                        <div className="space-y-1.5">
+                            <h1 className="text-[26px] font-semibold text-[#1E1B18] tracking-[-0.02em]">
+                                Pesan Menu
                             </h1>
-                            <p className="text-[15px] text-[#5C564F]">
-                                Pesanan akan langsung diteruskan ke kasir dan dapur kami setelah pembayaran selesai.
-                            </p>
+                            <p className="text-[14px] text-[#5C564F]">Pilih tipe pesanan Anda</p>
                         </div>
 
-                        <div className="divide-y divide-[#E6E1D8] border-y border-[#E6E1D8]">
-                            <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                <div>
-                                    <h2 className="text-[18px] font-semibold text-[#1E1B18]">Makan di Tempat (Dine In)</h2>
-                                    <p className="text-[14px] text-[#5C564F] mt-0.5">Sajian diantar langsung ke meja Anda.</p>
-                                </div>
-                                <button onClick={() => { setOrderType('Dine In'); setScreen('menu'); }} className="btn-primary shrink-0">
-                                    Pilih Dine In
-                                </button>
-                            </div>
-                            <div className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                <div>
-                                    <h2 className="text-[18px] font-semibold text-[#1E1B18]">Bawa Pulang (Take Away)</h2>
-                                    <p className="text-[14px] text-[#5C564F] mt-0.5">Dikemas rapi untuk dinikmati di perjalanan.</p>
-                                </div>
-                                <button onClick={() => { setOrderType('Take Away'); setScreen('menu'); }} className="btn-secondary shrink-0">
-                                    Pilih Take Away
-                                </button>
-                            </div>
+                        <div className="flex flex-col gap-3.5 pt-2">
+                            <button
+                                onClick={() => { setOrderType('Dine In'); setScreen('menu'); }}
+                                className="btn-primary w-full !min-h-[56px] !text-[16px] !font-semibold">
+                                Dine In
+                            </button>
+                            <button
+                                onClick={() => { setOrderType('Take Away'); setScreen('menu'); }}
+                                className="btn-secondary w-full !min-h-[56px] !text-[16px] !font-semibold !bg-white">
+                                Take Away
+                            </button>
                         </div>
                     </div>
                 </main>
@@ -429,8 +484,11 @@ function App() {
             <header className="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-sm border-b border-[#E6E1D8]">
                 <div className="max-w-[1160px] mx-auto px-5 md:px-8 h-[72px] flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
-                        <a href="/" className="btn-back shrink-0"><ArrowLeftIcon/> <span className="hidden sm:inline">Beranda</span></a>
-                        <button onClick={() => setScreen('welcome')} className="text-[13px] font-medium text-[#5C564F] hover:text-[#1E1B18] truncate">
+                        <div className="flex items-center gap-2.5 shrink-0">
+                            <img src="{{ asset('images/logo-km.jpg') }}" alt="Kupi Malaka" className="w-8 h-8 rounded-full object-contain bg-white border border-[#E6E1D8] p-0.5"/>
+                            <span className="hidden sm:inline text-[15px] font-semibold text-[#1E1B18]">Kupi Malaka</span>
+                        </div>
+                        <button onClick={() => setScreen('welcome')} className="btn-back !min-h-[34px] !py-1.5 !px-3.5 !text-[12px] truncate">
                             {orderType}{orderType === 'Dine In' ? ` · Meja ${tableNumber}` : ''}
                         </button>
                     </div>
@@ -443,7 +501,11 @@ function App() {
                             placeholder="Cari menu..."
                             className="hidden md:block w-56 min-h-[40px] px-4 rounded-full bg-white border border-[#E6E1D8] text-[14px] focus:outline-none focus:border-[#082894]"
                         />
-                        <button onClick={() => setCartOpen(true)} className="btn-primary !min-h-[40px] !py-2 !px-5">
+                        <button
+                            ref={cartBtnRef}
+                            onClick={() => setCartOpen(true)}
+                            style={cartBump ? { transform: 'scale(1.06)', transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)' } : undefined}
+                            className="btn-primary !min-h-[40px] !py-2 !px-5">
                             <BagIcon/>
                             <span>Keranjang</span>
                             {cartCount > 0 && <span className="ml-1 px-2 py-0.5 rounded-full bg-white text-[#082894] text-[12px] font-semibold tabular-nums">{cartCount}</span>}
@@ -568,7 +630,7 @@ function App() {
                         </div>
 
                         <div className="sticky bottom-0 p-5 bg-white border-t border-[#E6E1D8] shrink-0">
-                            <button onClick={addToCart} className="btn-primary w-full justify-between px-6">
+                            <button onClick={(e) => addToCart(e)} className="btn-primary w-full justify-between px-6">
                                 <span>Tambah ke Keranjang</span>
                                 <span className="tabular-nums">{rp(detailUnitPrice * detailQty)}</span>
                             </button>

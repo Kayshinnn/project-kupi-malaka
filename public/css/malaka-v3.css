@@ -48,6 +48,11 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes kmPageFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
 ::view-transition-old(root) {
   animation: kmPageExit var(--dur-page-exit) var(--ease-exit) both;
 }
@@ -74,7 +79,8 @@ body {
   line-height: 1.65;
   margin: 0;
   overflow-x: hidden;
-  animation: kmPageEnter var(--dur-page-enter) var(--ease-editorial) both;
+  /* Hanya opacity (tanpa transform pada body) agar position:fixed selalu mengikuti viewport real-time saat di-scroll */
+  animation: kmPageFade var(--dur-page-enter) var(--ease-editorial) both;
 }
 
 .tabular-nums {
