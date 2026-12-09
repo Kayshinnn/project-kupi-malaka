@@ -249,12 +249,23 @@ class OwnerDashboardController extends Controller
         $addons = DB::table('addons')->get();
         $activityLogs = DB::table('activity_logs')->orderBy('created_at', 'desc')->take(20)->get();
 
+        $baseOrderUrl = 'https://kupimalaka.securehub25.my.id/order';
         $tables = [];
-        for ($i = 1; $i <= 20; $i++) {
+        for ($i = 1; $i <= 18; $i++) {
             $tableNum = str_pad($i, 2, '0', STR_PAD_LEFT);
             $tables[] = [
                 'table_number' => $tableNum,
-                'url' => url('/?meja=' . $tableNum),
+                'label' => 'Meja ' . $tableNum,
+                'is_vip' => false,
+                'url' => $baseOrderUrl . '?meja=' . $tableNum,
+            ];
+        }
+        foreach (['VIP 1', 'VIP 2'] as $vipName) {
+            $tables[] = [
+                'table_number' => $vipName,
+                'label' => 'Meja ' . $vipName,
+                'is_vip' => true,
+                'url' => $baseOrderUrl . '?meja=' . rawurlencode($vipName),
             ];
         }
 

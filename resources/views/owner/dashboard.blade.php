@@ -404,12 +404,15 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-5">
                 @foreach($tables as $t)
-                    <div class="bg-white border border-[#E6E1D8] rounded-2xl p-5 text-center">
-                        <div class="text-[12px] text-[#8A8279]">Kupi Malaka</div>
-                        <div class="text-[18px] font-semibold text-[#1E1B18] mt-0.5">Meja {{ $t['table_number'] }}</div>
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=1E1B18&data={{ urlencode(url('/order?meja=' . $t['table_number'])) }}"
-                             alt="QR Meja {{ $t['table_number'] }}" loading="lazy" class="w-32 h-32 mx-auto my-4">
+                    <div class="bg-white border {{ !empty($t['is_vip']) ? 'border-[#082894]' : 'border-[#E6E1D8]' }} rounded-2xl p-5 text-center">
+                        <div class="text-[12px] {{ !empty($t['is_vip']) ? 'text-[#082894] font-semibold' : 'text-[#8A8279]' }}">
+                            {{ !empty($t['is_vip']) ? 'Kupi Malaka · VIP' : 'Kupi Malaka' }}
+                        </div>
+                        <div class="text-[18px] font-semibold text-[#1E1B18] mt-0.5">{{ $t['label'] ?? ('Meja ' . $t['table_number']) }}</div>
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=1E1B18&data={{ urlencode($t['url']) }}"
+                             alt="QR {{ $t['label'] ?? ('Meja ' . $t['table_number']) }}" loading="lazy" class="w-32 h-32 mx-auto my-4">
                         <div class="text-[12px] text-[#5C564F]">Pindai untuk pesan</div>
+                        <div class="text-[10px] text-[#8A8279] mt-1 truncate" title="{{ $t['url'] }}">kupimalaka.securehub25.my.id</div>
                     </div>
                 @endforeach
             </div>
