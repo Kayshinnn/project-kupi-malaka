@@ -102,6 +102,19 @@
                 <button onclick="this.parentElement.remove()" class="text-red-700">Tutup</button>
             </div>
         @endif
+        @if($errors->any())
+            <div class="no-print px-5 md:px-8 py-3 bg-red-50 border-b border-red-200 text-[14px] text-red-800 flex items-start justify-between gap-4">
+                <div>
+                    <div class="font-semibold">Mohon periksa kembali isian formulir:</div>
+                    <ul class="list-disc list-inside text-[13px] mt-1">
+                        @foreach($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-red-700 shrink-0">Tutup</button>
+            </div>
+        @endif
 
         <!-- TAB 1: RINGKASAN BISNIS -->
         <section x-show="tab === 'overview'" class="flex-1 px-5 md:px-8 py-8 space-y-10">
@@ -273,12 +286,12 @@
                     </thead>
                     <tbody class="divide-y divide-[#E6E1D8]">
                         @forelse($allIngredients as $ing)
-                            @php $isLow = $ing->current_stock <= $ing->min_stock; @endphp
+                            @php $isLow = (float) $ing->current_stock <= (float) ($ing->minimum_stock ?? 0); @endphp
                             <tr class="hover:bg-[#FAF8F5]">
                                 <td class="py-3.5 px-4 font-medium text-[#1E1B18]">{{ $ing->name }}</td>
                                 <td class="py-3.5 px-4 text-[#5C564F]">{{ $ing->category }}</td>
                                 <td class="py-3.5 px-4 font-semibold tabular-nums {{ $isLow ? 'text-red-700' : 'text-[#1E1B18]' }}">{{ $ing->current_stock }} {{ $ing->unit }}</td>
-                                <td class="py-3.5 px-4 text-[#8A8279] tabular-nums">{{ $ing->min_stock }} {{ $ing->unit }}</td>
+                                <td class="py-3.5 px-4 text-[#8A8279] tabular-nums">{{ $ing->minimum_stock ?? 0 }} {{ $ing->unit }}</td>
                                 <td class="py-3.5 px-4 text-[13px] font-medium {{ $isLow ? 'text-red-700' : 'text-[#082894]' }}">{{ $isLow ? 'Menipis' : 'Aman' }}</td>
                                 <td class="py-3.5 px-4 text-right">
                                     <form action="{{ route('owner.stocks.delete', $ing->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus bahan ini?')">
@@ -335,7 +348,7 @@
                         @forelse($transactions as $tr)
                             <tr class="hover:bg-[#FAF8F5]">
                                 <td class="py-3.5 px-4 font-medium text-[#1E1B18] tabular-nums">{{ $tr->order_number }}</td>
-                                <td class="py-3.5 px-4 text-[#5C564F] tabular-nums">{{ \Carbon\Carbon::parse($tr->created_at)->format('d/m/Y H:i') }}</td>
+                                <td class="py-3.5 px-4 text-[#5C564F] tabular-nums">{{ \Carbon\Carbon::parse($tr->created_at)->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</td>
                                 <td class="py-3.5 px-4 font-medium text-[#1E1B18]">{{ $tr->customer_name }}</td>
                                 <td class="py-3.5 px-4 text-[#5C564F]">{{ $tr->payment_method }}</td>
                                 <td class="py-3.5 px-4 text-[13px] text-[#5C564F]">{{ $tr->status }}</td>
@@ -433,7 +446,7 @@
                     <tbody class="divide-y divide-[#E6E1D8]">
                         @forelse($activityLogs as $log)
                             <tr class="hover:bg-[#FAF8F5]">
-                                <td class="py-3.5 px-4 text-[#8A8279] tabular-nums whitespace-nowrap">{{ \Carbon\Carbon::parse($log->created_at)->format('d/m/Y H:i') }}</td>
+                                <td class="py-3.5 px-4 text-[#8A8279] tabular-nums whitespace-nowrap">{{ \Carbon\Carbon::parse($log->created_at)->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</td>
                                 <td class="py-3.5 px-4 font-medium text-[#1E1B18]">{{ $log->user_name }}</td>
                                 <td class="py-3.5 px-4 text-[#1E1B18]">{{ $log->action }}</td>
                                 <td class="py-3.5 px-4 text-[#5C564F]">{{ $log->details }}</td>
@@ -529,7 +542,7 @@
                 <div><label class="block text-[13px] text-[#5C564F] mb-1">Kategori</label><select name="category" class="input-warm">@foreach($expenseCategories as $ec)<option value="{{ $ec }}">{{ $ec }}</option>@endforeach</select></div>
                 <div class="grid grid-cols-3 gap-2">
                     <div><label class="block text-[12px] text-[#8A8279] mb-1">Stok Awal</label><input type="number" step="0.01" name="current_stock" value="0" required class="input-warm"></div>
-                    <div><label class="block text-[12px] text-[#8A8279] mb-1">Min. Stok</label><input type="number" step="0.01" name="min_stock" value="5" required class="input-warm"></div>
+                    <div><label class="block text-[12px] text-[#8A8279] mb-1">Min. Stok</label><input type="number" step="0.01" name="minimum_stock" value="5" required class="input-warm"></div>
                     <div><label class="block text-[12px] text-[#8A8279] mb-1">Satuan</label><select name="unit" class="input-warm">@foreach($expenseUnits as $eu)<option value="{{ $eu }}">{{ $eu }}</option>@endforeach</select></div>
                 </div>
                 <button type="submit" class="btn-primary w-full">Simpan Bahan</button>
@@ -548,8 +561,11 @@
                 <div><label class="block text-[13px] text-[#5C564F] mb-1">Pilih Bahan</label>
                     <select name="ingredient_id" required class="input-warm">@foreach($allIngredients as $ing)<option value="{{ $ing->id }}">{{ $ing->name }} (Sisa: {{ $ing->current_stock }} {{ $ing->unit }})</option>@endforeach</select>
                 </div>
-                <div><label class="block text-[13px] text-[#5C564F] mb-1">Jumlah Dipakai</label><input type="number" step="0.01" name="quantity" required class="input-warm"></div>
-                <div><label class="block text-[13px] text-[#5C564F] mb-1">Catatan</label><input type="text" name="notes" placeholder="Pemakaian harian bar/dapur" class="input-warm"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-[13px] text-[#5C564F] mb-1">Jumlah Dipakai</label><input type="number" step="0.01" min="0.01" name="quantity" required class="input-warm tabular-nums"></div>
+                    <div><label class="block text-[13px] text-[#5C564F] mb-1">Tanggal</label><input type="date" name="usage_date" value="{{ date('Y-m-d') }}" required class="input-warm"></div>
+                </div>
+                <div><label class="block text-[13px] text-[#5C564F] mb-1">Catatan</label><input type="text" name="notes" placeholder="Pemakaian harian bar/dapur" required class="input-warm"></div>
                 <button type="submit" class="btn-primary w-full">Catat Mutasi</button>
             </form>
         </div>

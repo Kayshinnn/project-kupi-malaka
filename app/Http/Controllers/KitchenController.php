@@ -156,16 +156,17 @@ class KitchenController extends Controller
         }
 
         $formattedOrders = [];
-        $serverNow = Carbon::now();
+        $serverNow = Carbon::now('Asia/Jakarta');
 
         foreach ($orders as $ord) {
             $ordItems = $groupedItems[$ord->id] ?? [];
             $makananItems = array_values(array_filter($ordItems, fn($i) => $i['group'] === 'Makanan' || $i['group'] === 'Lainnya'));
             $minumanItems = array_values(array_filter($ordItems, fn($i) => $i['group'] === 'Minuman'));
 
-            $paidTimestamp = $ord->paid_at ? Carbon::parse($ord->paid_at) : Carbon::parse($ord->created_at);
-            $waitMinutes = max(0, $paidTimestamp->diffInMinutes($serverNow));
-            $waitSeconds = max(0, $paidTimestamp->diffInSeconds($serverNow));
+            $rawTime = $ord->paid_at ?: $ord->created_at;
+            $paidTimestamp = Carbon::parse($rawTime)->timezone('Asia/Jakarta');
+            $waitMinutes = (int) floor(max(0, $paidTimestamp->diffInMinutes($serverNow)));
+            $waitSeconds = (int) floor(max(0, $paidTimestamp->diffInSeconds($serverNow)));
 
             $formattedOrders[] = [
                 'id' => $ord->id,
@@ -179,7 +180,7 @@ class KitchenController extends Controller
                 'kitchen_alert' => $ord->kitchen_alert ?? null,
                 'customer_notes' => $ord->customer_notes ?? null,
                 'paid_at' => $paidTimestamp->toIso8601String(),
-                'paid_time_formatted' => $paidTimestamp->format('H:i'),
+                'paid_time_formatted' => $paidTimestamp->format('H:i') . ' WIB',
                 'wait_minutes' => $waitMinutes,
                 'wait_seconds' => $waitSeconds,
                 'makanan_items' => $makananItems,

@@ -18,7 +18,7 @@
     </style>
     <script defer src="{{ asset('js/malaka-motion.js') }}"></script>
 </head>
-<body class="min-h-screen bg-[#FAF8F5] text-[#1E1B18] antialiased flex flex-col lg:flex-row" x-data="adminTerminal()">
+<body class="min-h-screen bg-[#FAF8F5] text-[#1E1B18] antialiased flex flex-col lg:flex-row" x-data="adminTerminal()" x-init="initAdmin()">
 
     <!-- Warm Light Sidebar (Consistent Theme — PRD Section 2 #3) -->
     <aside class="no-print lg:w-64 lg:min-h-screen bg-[#F2EFE9] border-b lg:border-b-0 lg:border-r border-[#E6E1D8] flex flex-col justify-between shrink-0">
@@ -122,6 +122,28 @@
                 </div>
             </div>
 
+            @php
+                $readyFromKitchen = $todayOrders->filter(fn($o) => $o->status === 'Sudah Dibayar' && ($o->kitchen_status ?? '') === 'Siap Disajikan');
+            @endphp
+
+            @if($readyFromKitchen->isNotEmpty())
+                <div class="bg-white border-2 border-[#082894] rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="text-[14px] font-semibold text-[#082894]">
+                            Pesanan Siap Disajikan dari Dapur ({{ $readyFromKitchen->count() }})
+                        </div>
+                        <div class="text-[13px] text-[#5C564F]">
+                            @foreach($readyFromKitchen as $rk)
+                                <span class="inline-block mr-3 font-medium text-[#1E1B18]">
+                                    {{ $rk->order_number }} ({{ $rk->customer_name }}{{ $rk->table_number && $rk->table_number !== '-' ? ' · Meja ' . $rk->table_number : '' }})
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                    <button @click="statusFilter = 'Sudah Dibayar'" class="btn-primary !min-h-[36px] !py-1.5 !px-4 !text-[13px]">Lihat Pesanan</button>
+                </div>
+            @endif
+
             <!-- Status Filter Pills -->
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -152,16 +174,20 @@
                                 <th class="py-3.5 px-4">Pelanggan</th>
                                 <th class="py-3.5 px-4">Item</th>
                                 <th class="py-3.5 px-4">Total</th>
-                                <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4">Status & Dapur</th>
                                 <th class="py-3.5 px-4 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#E6E1D8]">
                             @foreach($todayOrders as $ord)
-                                <tr x-show="statusFilter === 'all' || statusFilter === '{{ $ord->status }}'" class="hover:bg-[#FAF8F5]">
+                                @php
+                                    $isKitchenReady = $ord->status === 'Sudah Dibayar' && ($ord->kitchen_status ?? '') === 'Siap Disajikan';
+                                @endphp
+                                <tr x-show="statusFilter === 'all' || statusFilter === '{{ $ord->status }}'"
+                                    class="{{ $isKitchenReady ? 'bg-[#082894]/[0.04] hover:bg-[#082894]/[0.07]' : 'hover:bg-[#FAF8F5]' }}">
                                     <td class="py-4 px-4 align-top tabular-nums">
                                         <div class="font-semibold text-[#1E1B18]">{{ $ord->order_number }}</div>
-                                        <div class="text-[12px] text-[#8A8279]">{{ \Carbon\Carbon::parse($ord->created_at)->format('H:i') }} · {{ $ord->payment_method }}</div>
+                                        <div class="text-[12px] text-[#8A8279]">{{ \Carbon\Carbon::parse($ord->created_at)->timezone('Asia/Jakarta')->format('H:i') }} WIB · {{ $ord->payment_method }}</div>
                                     </td>
                                     <td class="py-4 px-4 align-top">
                                         <div class="font-medium text-[#1E1B18]">{{ $ord->customer_name }}</div>
@@ -173,10 +199,26 @@
                                         @endforeach
                                     </td>
                                     <td class="py-4 px-4 align-top font-semibold text-[#1E1B18] tabular-nums whitespace-nowrap">Rp {{ number_format($ord->total_amount, 0, ',', '.') }}</td>
-                                    <td class="py-4 px-4 align-top text-[13px] font-medium">
-                                        <span class="{{ $ord->status === 'Menunggu Pembayaran' ? 'text-[#082894]' : ($ord->status === 'Dibatalkan' ? 'text-red-700' : 'text-[#5C564F]') }}">
+                                    <td class="py-4 px-4 align-top text-[13px] font-medium space-y-1.5">
+                                        <div class="{{ $ord->status === 'Menunggu Pembayaran' ? 'text-[#082894]' : ($ord->status === 'Dibatalkan' ? 'text-red-700' : 'text-[#5C564F]') }}">
                                             {{ $ord->status }}
-                                        </span>
+                                        </div>
+                                        @if($ord->status === 'Sudah Dibayar')
+                                            @if($isKitchenReady)
+                                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#082894] text-white">
+                                                    Dapur: Siap Disajikan
+                                                </span>
+                                            @else
+                                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F2EFE9] text-[#5C564F]">
+                                                    Dapur: Sedang Disiapkan
+                                                </span>
+                                            @endif
+                                        @endif
+                                        @if(!empty($ord->kitchen_alert))
+                                            <div class="text-[12px] text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1">
+                                                Kendala Dapur: {{ $ord->kitchen_alert }}
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="py-4 px-4 align-top text-right whitespace-nowrap space-x-2">
                                         @if($ord->status === 'Menunggu Pembayaran')
@@ -191,7 +233,7 @@
                                         @elseif($ord->status === 'Sudah Dibayar')
                                             <form action="{{ route('admin.orders.complete', $ord->id) }}" method="POST" class="inline">
                                                 @csrf
-                                                <button type="submit" class="btn-primary !min-h-[36px] !py-1.5 !px-4 !text-[13px]">Selesai</button>
+                                                <button type="submit" class="btn-primary !min-h-[36px] !py-1.5 !px-4 !text-[13px]">{{ $isKitchenReady ? 'Antar & Selesai' : 'Selesai' }}</button>
                                             </form>
                                         @endif
                                         <button type="button" @click="printReceipt(@js($ord))" class="btn-secondary !min-h-[36px] !py-1.5 !px-3.5 !text-[13px]">Struk</button>
@@ -367,7 +409,26 @@
                 posCart: [],
                 posSubmitting: false,
                 receiptData: null,
+                kitchenSignature: null,
 
+                initAdmin() {
+                    this.pollKitchenUpdates();
+                    setInterval(() => this.pollKitchenUpdates(), 8000);
+                },
+                async pollKitchenUpdates() {
+                    if (this.activeTab !== 'transactions') return;
+                    try {
+                        const res = await fetch("{{ route('kitchen.queue') }}", { headers: { 'Accept': 'application/json' } });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const sig = (data.orders || []).map(o => `${o.id}:${o.kitchen_status}:${o.kitchen_alert || ''}`).join('|');
+                        if (this.kitchenSignature !== null && sig !== this.kitchenSignature) {
+                            window.location.reload();
+                            return;
+                        }
+                        this.kitchenSignature = sig;
+                    } catch (_) {}
+                },
                 formatRp(n) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(n) || 0); },
                 addPosItem(item) {
                     const ex = this.posCart.find(c => c.id === item.id);
