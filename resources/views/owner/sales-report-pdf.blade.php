@@ -13,13 +13,13 @@
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             body { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; }
             .no-print { display: none !important; }
-            .print-page { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; border-radius: 0 !important; }
+            .print-page { box-shadow: none !important; border: none !important; padding: 12mm !important; width: 100% !important; max-width: none !important; margin: 0 !important; border-radius: 0 !important; }
             .table-wrap { overflow: visible !important; }
             .sales-table { font-size: 10px !important; width: 100% !important; table-layout: fixed !important; }
             .sales-table th, .sales-table td { padding: 6px 5px !important; }
             @page {
                 size: A4 portrait;
-                margin: 10mm;
+                margin: 0;
             }
         }
     </style>
