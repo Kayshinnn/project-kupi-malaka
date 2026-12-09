@@ -45,6 +45,7 @@ Route::get('/customer/orders/{id}/status', [MidtransController::class, 'checkSta
 
 // --- 4. MIDTRANS PAYMENT ---
 Route::post('/payment/qris/{orderId}', [MidtransController::class, 'generateQris'])->name('payment.qris');
+Route::get('/payment/qris/{orderId}/download', [MidtransController::class, 'downloadQris'])->name('payment.qris.download');
 Route::post('/payment/notification', [MidtransController::class, 'notification'])->name('payment.notification');
 
 // --- 5. DASHBOARD ADMIN KASIR ---

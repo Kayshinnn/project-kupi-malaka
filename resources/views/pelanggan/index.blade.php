@@ -96,6 +96,8 @@ function App() {
     const [errorMsg, setErrorMsg] = useState('');
     const [activeOrder, setActiveOrder] = useState(null);
     const [qrisUrl, setQrisUrl] = useState(null);
+    const [qrLoading, setQrLoading] = useState(false);
+    const [qrError, setQrError] = useState('');
     const cartBtnRef = useRef(null);
     const [cartBump, setCartBump] = useState(false);
 
@@ -180,8 +182,8 @@ function App() {
                 const res = await fetch(`/customer/orders/${activeOrder.id}/status`, { headers: { 'Accept': 'application/json' } });
                 if (!res.ok) return;
                 const data = await res.json();
-                if (data.status === 'Sudah Dibayar' || data.status === 'Selesai') {
-                    setActiveOrder(prev => ({ ...prev, status: data.status }));
+                if (data.paid || data.status === 'Sudah Dibayar' || data.status === 'Selesai') {
+                    setActiveOrder(prev => ({ ...prev, status: data.status || 'Sudah Dibayar' }));
                     setScreen('receipt');
                 }
             } catch (_) {}
@@ -279,18 +281,30 @@ function App() {
                 status: 'Menunggu Pembayaran'
             };
             setActiveOrder(ord);
+            setQrisUrl(data.qr_code_url || null);
+            setQrError(data.qr_error || '');
             setCartOpen(false);
             setScreen('payment');
 
-            if (paymentMethod === 'QRIS') {
+            if (paymentMethod === 'QRIS' && !data.qr_code_url) {
+                setQrLoading(true);
                 try {
                     const qRes = await fetch(`/payment/qris/${data.order_id}`, {
                         method: 'POST',
                         headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
                     });
                     const qData = await qRes.json();
-                    if (qData.qr_url) setQrisUrl(qData.qr_url);
-                } catch (_) {}
+                    if (qData.qr_code_url) {
+                        setQrisUrl(qData.qr_code_url);
+                        setQrError('');
+                    } else if (qData.error) {
+                        setQrError(qData.error);
+                    }
+                } catch (_) {
+                    setQrError('Gagal menghubungi server QRIS Midtrans.');
+                } finally {
+                    setQrLoading(false);
+                }
             }
         } catch (_) {
             setErrorMsg('Koneksi terganggu. Silakan coba lagi.');
@@ -379,12 +393,15 @@ function App() {
             <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
                 <header className="border-b border-[#E6E1D8] bg-[#FAF8F5]">
                     <div className="max-w-[1160px] mx-auto px-5 md:px-8 h-[72px] flex items-center justify-between">
-                        <span className="text-[16px] font-semibold text-[#1E1B18]">Kupi Malaka</span>
+                        <div className="flex items-center gap-3">
+                            <img src="{{ asset('images/logo-km.jpg') }}" alt="Kupi Malaka" className="w-9 h-9 rounded-full object-contain bg-white border border-[#E6E1D8] p-1"/>
+                            <span className="text-[16px] font-semibold text-[#1E1B18]">Kupi Malaka</span>
+                        </div>
                         <span className="text-[14px] font-semibold text-[#082894] tabular-nums">{activeOrder.order_number}</span>
                     </div>
                 </header>
 
-                <main className="flex-1 max-w-[520px] w-full mx-auto px-5 py-12">
+                <main className="flex-1 max-w-[520px] w-full mx-auto px-5 py-10">
                     <div className="bg-white border border-[#E6E1D8] rounded-2xl p-6 sm:p-8 space-y-6">
                         <div className="pb-5 border-b border-[#E6E1D8] flex items-start justify-between gap-4">
                             <div>
@@ -401,14 +418,43 @@ function App() {
 
                         {activeOrder.payment_method === 'QRIS' ? (
                             <div className="text-center space-y-5">
+                                {qrError && (
+                                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[13px] text-left">
+                                        {qrError}
+                                    </div>
+                                )}
+
                                 <div className="inline-block p-4 rounded-2xl border border-[#E6E1D8] bg-[#FAF8F5]">
-                                    <img src={qrisUrl || makeQrSvg(activeOrder.order_number)} alt="Kode QRIS" className="w-52 h-52 mx-auto"/>
+                                    {qrLoading ? (
+                                        <div className="w-56 h-56 flex items-center justify-center text-[13px] text-[#5C564F]">
+                                            Memuat QRIS Midtrans...
+                                        </div>
+                                    ) : (
+                                        <img
+                                            src={qrisUrl || makeQrSvg(activeOrder.order_number)}
+                                            alt="Kode QRIS Midtrans Kupi Malaka"
+                                            className="w-56 h-56 mx-auto bg-white rounded-xl object-contain"
+                                        />
+                                    )}
+                                    <div className="mt-2.5 text-[12px] font-medium text-[#5C564F]">
+                                        {qrisUrl ? 'QRIS Midtrans Aktif · Kupi Malaka' : 'QRIS Mode Cadangan'}
+                                    </div>
                                 </div>
+
                                 <p className="text-[14px] text-[#5C564F]">
-                                    Pindai kode QR menggunakan aplikasi perbankan atau e-wallet Anda. Status akan terverifikasi otomatis.
+                                    Simpan gambar QRIS atau pindai langsung menggunakan DANA, GoPay, OVO, ShopeePay, atau m-Banking. Status terverifikasi otomatis.
                                 </p>
+
                                 <div className="flex flex-col gap-3">
-                                    <button onClick={simulatePaid} disabled={submitting} className="btn-primary w-full">
+                                    {qrisUrl && (
+                                        <a href={`/payment/qris/${activeOrder.id}/download`} className="btn-primary w-full">
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                                            </svg>
+                                            Simpan QRIS (PNG)
+                                        </a>
+                                    )}
+                                    <button onClick={simulatePaid} disabled={submitting} className={qrisUrl ? 'btn-secondary w-full !bg-white' : 'btn-primary w-full'}>
                                         {submitting ? 'Memverifikasi...' : 'Konfirmasi Pembayaran (Simulasi)'}
                                     </button>
                                     <button onClick={switchToCash} disabled={submitting} className="btn-secondary w-full">
@@ -444,8 +490,12 @@ function App() {
         return (
             <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center px-5 py-12">
                 <div className="max-w-[460px] w-full bg-white border border-[#E6E1D8] rounded-2xl p-6 sm:p-8 space-y-6">
-                    <div className="pb-5 border-b border-[#E6E1D8] space-y-1">
-                        <p className="text-[13px] font-medium text-[#082894]">Pembayaran Berhasil</p>
+                    <div className="pb-5 border-b border-[#E6E1D8] space-y-2">
+                        <div className="flex items-center gap-2.5">
+                            <img src="{{ asset('images/logo-km.jpg') }}" alt="Kupi Malaka" className="w-8 h-8 rounded-full object-contain bg-white border border-[#E6E1D8] p-0.5"/>
+                            <span className="text-[14px] font-semibold text-[#1E1B18]">Kupi Malaka</span>
+                        </div>
+                        <p className="text-[13px] font-medium text-[#082894] pt-1">Pembayaran Berhasil</p>
                         <h1 className="text-[26px] font-semibold text-[#1E1B18]">Terima Kasih, {activeOrder.customer_name}</h1>
                         <p className="text-[14px] text-[#5C564F] tabular-nums">{activeOrder.order_number} · {activeOrder.order_type}{activeOrder.order_type === 'Dine In' ? ` · Meja ${activeOrder.table_number}` : ''}</p>
                     </div>
@@ -684,8 +734,16 @@ function App() {
 
                                         {orderType === 'Dine In' && (
                                             <div>
-                                                <label className="block text-[13px] font-medium text-[#5C564F] mb-1.5">Nomor Meja</label>
-                                                <input type="text" value={tableNumber} onChange={e => setTableNumber(e.target.value)} placeholder="01" className="input-warm tabular-nums"/>
+                                                <div className="flex items-center justify-between mb-1.5">
+                                                    <label className="block text-[13px] font-medium text-[#5C564F]">Nomor Meja</label>
+                                                    <span className="text-[12px] text-[#8A8279]">Otomatis dari QR meja</span>
+                                                </div>
+                                                <div className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F2EFE9] border border-[#E6E1D8] text-[#1E1B18] text-[15px] font-semibold tabular-nums flex items-center justify-between select-none">
+                                                    <span>{tableNumber}</span>
+                                                    <svg className="w-4 h-4 text-[#8A8279]" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+                                                    </svg>
+                                                </div>
                                             </div>
                                         )}
 

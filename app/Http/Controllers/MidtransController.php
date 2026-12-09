@@ -338,4 +338,40 @@ class MidtransController extends Controller
 
         return response()->json(['status' => $order->status, 'paid' => false]);
     }
+
+    /**
+     * Download QRIS image as PNG so customers can open it directly in DANA/GoPay/OVO/m-Banking
+     */
+    public function downloadQris($orderId)
+    {
+        $order = DB::table('orders')->where('id', $orderId)->first();
+        if (!$order || empty($order->qr_code_url)) {
+            abort(404, 'Kode QRIS tidak ditemukan.');
+        }
+
+        $safeNum = preg_replace('/[^a-zA-Z0-9\-]/', '', $order->order_number);
+        $filename = 'QRIS-KupiMalaka-' . ($safeNum ?: $orderId) . '.png';
+
+        $ch = curl_init($order->qr_code_url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+        $imageData = curl_exec($ch);
+        $httpCode  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE) ?: 'image/png';
+        curl_close($ch);
+
+        if (!$imageData || $httpCode >= 400) {
+            return redirect()->away($order->qr_code_url);
+        }
+
+        return response($imageData, 200, [
+            'Content-Type'        => $contentType,
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control'       => 'no-store, no-cache',
+        ]);
+    }
 }
