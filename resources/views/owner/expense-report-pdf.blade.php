@@ -9,12 +9,16 @@
     <style>
         body { font-family: "Plus Jakarta Sans", sans-serif; background-color: #f8fafc; color: #0f172a; }
         @media print {
-            body { background: #fff !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
             .no-print { display: none !important; }
-            .print-page { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; margin: 0 !important; }
+            .print-page { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
+            .overflow-x-auto { overflow: visible !important; }
+            table { width: 100% !important; table-layout: fixed !important; font-size: 10px !important; }
+            th, td { padding: 5px 4px !important; word-wrap: break-word !important; }
             @page {
                 size: A4 portrait;
-                margin: 12mm;
+                margin: 10mm;
             }
         }
     </style>

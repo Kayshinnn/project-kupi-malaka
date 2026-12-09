@@ -10,12 +10,16 @@
     <style>
         body { font-family: "Plus Jakarta Sans", sans-serif; background-color: #FAF8F5; color: #1E1B18; }
         @media print {
-            body { background: #FFFFFF !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; }
             .no-print { display: none !important; }
-            .print-page { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
+            .print-page { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; border-radius: 0 !important; }
+            .table-wrap { overflow: visible !important; }
+            .sales-table { font-size: 10px !important; width: 100% !important; table-layout: fixed !important; }
+            .sales-table th, .sales-table td { padding: 6px 5px !important; }
             @page {
                 size: A4 portrait;
-                margin: 12mm;
+                margin: 10mm;
             }
         }
     </style>
@@ -108,39 +112,50 @@
         @endif
 
         <!-- TABEL RINCIAN TRANSAKSI PENJUALAN -->
-        <div class="overflow-x-auto mb-8">
-            <table class="w-full text-left text-xs border-collapse">
+        <div class="table-wrap overflow-x-auto mb-8">
+            <table class="sales-table w-full table-fixed text-left text-[11px] border-collapse">
+                <colgroup>
+                    <col class="w-[5%]">
+                    <col class="w-[16%]">
+                    <col class="w-[12%]">
+                    <col class="w-[14%]">
+                    <col class="w-[15%]">
+                    <col class="w-[9%]">
+                    <col class="w-[14%]">
+                    <col class="w-[15%]">
+                </colgroup>
                 <thead>
-                    <tr class="bg-[#1E1B18] text-white font-semibold">
-                        <th class="py-2.5 px-3 rounded-l-lg">No</th>
-                        <th class="py-2.5 px-3">Tanggal & Waktu</th>
-                        <th class="py-2.5 px-3">No. Order</th>
-                        <th class="py-2.5 px-3">Pelanggan</th>
-                        <th class="py-2.5 px-3">Layanan</th>
-                        <th class="py-2.5 px-3">Metode</th>
-                        <th class="py-2.5 px-3">Status</th>
-                        <th class="py-2.5 px-3 rounded-r-lg text-right">Total</th>
+                    <tr class="bg-[#F2EFE9] text-[#1E1B18] border-y-2 border-[#1E1B18] font-semibold">
+                        <th class="py-2.5 px-2">No</th>
+                        <th class="py-2.5 px-2">Tanggal</th>
+                        <th class="py-2.5 px-2">No. Order</th>
+                        <th class="py-2.5 px-2">Pelanggan</th>
+                        <th class="py-2.5 px-2">Layanan</th>
+                        <th class="py-2.5 px-2">Metode</th>
+                        <th class="py-2.5 px-2">Status</th>
+                        <th class="py-2.5 px-2 text-right">Total</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E6E1D8] text-[#1E1B18]">
                     @forelse($orders as $idx => $ord)
                         <tr>
-                            <td class="py-2.5 px-3 text-[#8A8279] tabular-nums">{{ $idx + 1 }}</td>
-                            <td class="py-2.5 px-3 whitespace-nowrap tabular-nums text-[#5C564F]">
-                                {{ \Carbon\Carbon::parse($ord->created_at)->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                            <td class="py-2 px-2 align-top text-[#8A8279] tabular-nums">{{ $idx + 1 }}</td>
+                            <td class="py-2 px-2 align-top tabular-nums text-[#5C564F] leading-snug">
+                                <div>{{ \Carbon\Carbon::parse($ord->created_at)->timezone('Asia/Jakarta')->format('d/m/Y') }}</div>
+                                <div class="text-[10px] text-[#8A8279]">{{ \Carbon\Carbon::parse($ord->created_at)->timezone('Asia/Jakarta')->format('H:i') }} WIB</div>
                             </td>
-                            <td class="py-2.5 px-3 whitespace-nowrap font-semibold tabular-nums">{{ $ord->order_number }}</td>
-                            <td class="py-2.5 px-3 font-medium">{{ $ord->customer_name }}</td>
-                            <td class="py-2.5 px-3 whitespace-nowrap text-[#5C564F]">
+                            <td class="py-2 px-2 align-top font-semibold tabular-nums break-words">{{ $ord->order_number }}</td>
+                            <td class="py-2 px-2 align-top font-medium break-words">{{ $ord->customer_name }}</td>
+                            <td class="py-2 px-2 align-top text-[#5C564F] leading-snug break-words">
                                 {{ $ord->order_type }}{{ $ord->table_number && $ord->table_number !== '-' ? ' · Meja ' . $ord->table_number : '' }}
                             </td>
-                            <td class="py-2.5 px-3 whitespace-nowrap text-[#5C564F]">{{ $ord->payment_method }}</td>
-                            <td class="py-2.5 px-3 whitespace-nowrap">
+                            <td class="py-2 px-2 align-top text-[#5C564F]">{{ $ord->payment_method }}</td>
+                            <td class="py-2 px-2 align-top leading-snug">
                                 <span class="{{ $ord->status === 'Dibatalkan' ? 'text-red-700' : ($ord->status === 'Menunggu Pembayaran' ? 'text-[#8A8279]' : 'text-[#082894] font-medium') }}">
                                     {{ $ord->status }}
                                 </span>
                             </td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold tabular-nums">
+                            <td class="py-2 px-2 align-top text-right whitespace-nowrap font-semibold tabular-nums">
                                 Rp {{ number_format($ord->total_amount, 0, ',', '.') }}
                             </td>
                         </tr>
@@ -152,10 +167,10 @@
                 </tbody>
                 <tfoot>
                     <tr class="border-t-2 border-[#1E1B18] font-bold bg-[#FAF8F5]">
-                        <td colspan="7" class="py-3 px-3 text-right uppercase text-[11px] tracking-wider text-[#5C564F]">
+                        <td colspan="6" class="py-3 px-2 text-right uppercase text-[10px] tracking-wider text-[#5C564F]">
                             Total Omzet Lunas (Rata-rata Rp {{ number_format($avgOrder, 0, ',', '.') }}/order):
                         </td>
-                        <td class="py-3 px-3 text-right text-sm text-[#082894] tabular-nums">
+                        <td colspan="2" class="py-3 px-2 text-right text-[13px] text-[#082894] tabular-nums whitespace-nowrap">
                             Rp {{ number_format($totalRevenue, 0, ',', '.') }}
                         </td>
                     </tr>
