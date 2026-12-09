@@ -454,9 +454,6 @@ function App() {
                                             Simpan QRIS (PNG)
                                         </a>
                                     )}
-                                    <button onClick={simulatePaid} disabled={submitting} className={qrisUrl ? 'btn-secondary w-full !bg-white' : 'btn-primary w-full'}>
-                                        {submitting ? 'Memverifikasi...' : 'Konfirmasi Pembayaran (Simulasi)'}
-                                    </button>
                                     <button onClick={switchToCash} disabled={submitting} className="btn-secondary w-full">
                                         Ganti ke Tunai di Kasir
                                     </button>
@@ -472,11 +469,8 @@ function App() {
                                     </div>
                                 </div>
                                 <p className="text-[14px] text-[#5C564F]">
-                                    Tunjukkan nomor pesanan di atas kepada kasir untuk menyelesaikan pembayaran tunai.
+                                    Tunjukkan nomor pesanan di atas kepada kasir untuk menyelesaikan pembayaran tunai. Halaman ini akan otomatis diperbarui setelah kasir mengonfirmasi.
                                 </p>
-                                <button onClick={simulatePaid} disabled={submitting} className="btn-primary w-full">
-                                    Simulasi Lunas di Kasir
-                                </button>
                             </div>
                         )}
                     </div>
