@@ -163,26 +163,6 @@
             </table>
         </div>
 
-        <!-- TANDA TANGAN & PENGESAHAN -->
-        <div class="mt-10 pt-6 border-t border-[#E6E1D8] grid grid-cols-2 gap-8 text-xs text-center">
-            <div>
-                <p class="text-[#8A8279]">Dibuat Oleh,</p>
-                <div class="h-16 flex items-center justify-center">
-                    <span class="text-[#C7C0B5] italic text-[11px]">(Tertanda Digital)</span>
-                </div>
-                <p class="font-semibold text-[#1E1B18] underline">Admin / Kasir Operasional</p>
-                <p class="text-[#8A8279] text-[11px]">Kupi Malaka Bengkalis</p>
-            </div>
-            <div>
-                <p class="text-[#8A8279]">Mengetahui & Disetujui,</p>
-                <div class="h-16 flex items-center justify-center">
-                    <span class="text-[#C7C0B5] italic text-[11px]">(Tertanda Digital)</span>
-                </div>
-                <p class="font-semibold text-[#1E1B18] underline">{{ auth()->user()->name ?? 'Owner Kupi Malaka' }}</p>
-                <p class="text-[#8A8279] text-[11px]">Pemilik Usaha</p>
-            </div>
-        </div>
-
         <div class="mt-8 text-center text-[10px] text-[#8A8279] border-t border-[#E6E1D8] pt-3">
             Dokumen ini dihasilkan secara otomatis oleh SIPIKA (Sistem Informasi Kupi Malaka) &copy; {{ date('Y') }}
         </div>

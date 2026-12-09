@@ -140,26 +140,6 @@
             </table>
         </div>
 
-        <!-- TANDA TANGAN & PENGESAHAN -->
-        <div class="mt-12 pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-xs text-center">
-            <div>
-                <p class="text-slate-400 font-semibold">Dibuat & Diverifikasi Oleh,</p>
-                <div class="h-20 flex items-center justify-center">
-                    <span class="text-slate-300 italic text-[11px]">(Tertanda Digital)</span>
-                </div>
-                <p class="font-extrabold text-slate-900 underline">Pengelola / Kasir Operasional</p>
-                <p class="text-slate-500 text-[11px]">Kupi Malaka Bengkalis</p>
-            </div>
-            <div>
-                <p class="text-slate-400 font-semibold">Mengetahui & Disetujui,</p>
-                <div class="h-20 flex items-center justify-center">
-                    <span class="text-slate-300 italic text-[11px]">(Tertanda Digital)</span>
-                </div>
-                <p class="font-extrabold text-slate-900 underline">Owner Kupi Malaka</p>
-                <p class="text-slate-500 text-[11px]">Pemilik Usaha</p>
-            </div>
-        </div>
-
         <div class="mt-8 text-center text-[10px] text-slate-400 border-t border-slate-100 pt-3">
             Dokumen ini dihasilkan secara otomatis oleh SIPIKA (Sistem Informasi Kupi Malaka) &copy; {{ date('Y') }}
         </div>
