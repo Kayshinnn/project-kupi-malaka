@@ -500,10 +500,10 @@
     </div>
 
     <div x-show="expenseModal" x-cloak class="fixed inset-0 z-50 bg-[#1E1B18]/40 flex items-center justify-center p-4">
-        <div class="bg-white border border-[#E6E1D8] rounded-2xl max-w-lg w-full p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white border border-[#E6E1D8] rounded-2xl max-w-xl w-full p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-5">
                 <h3 class="text-[18px] font-semibold text-[#1E1B18]">Catat Belanja Harian</h3>
-                <button @click="expenseModal = false" class="btn-back !min-h-[32px] !px-3">Tutup</button>
+                <button type="button" @click="expenseModal = false" class="btn-back !min-h-[32px] !px-3">Tutup</button>
             </div>
             <form action="{{ route('owner.expenses.store') }}" method="POST" class="space-y-4">
                 @csrf
@@ -515,17 +515,76 @@
                     <div><label class="block text-[13px] text-[#5C564F] mb-1">Metode</label><select name="payment_method" class="input-warm"><option value="Tunai">Tunai</option><option value="Transfer Bank">Transfer Bank</option></select></div>
                     <div><label class="block text-[13px] text-[#5C564F] mb-1">Status</label><select name="status" class="input-warm"><option value="tersimpan">Tersimpan</option><option value="draft">Draft</option></select></div>
                 </div>
-                <div class="pt-3 border-t border-[#E6E1D8] space-y-3">
-                    <div class="text-[13px] font-medium text-[#1E1B18]">Item Belanja</div>
-                    <input type="text" name="items[0][item_name]" placeholder="Nama Barang (cth: Susu UHT)" required class="input-warm">
-                    <div class="grid grid-cols-3 gap-2">
-                        <select name="items[0][category]" class="input-warm">@foreach($expenseCategories as $ec)<option value="{{ $ec }}">{{ $ec }}</option>@endforeach</select>
-                        <input type="number" step="0.01" name="items[0][quantity]" value="1" required class="input-warm tabular-nums">
-                        <select name="items[0][unit]" class="input-warm">@foreach($expenseUnits as $eu)<option value="{{ $eu }}">{{ $eu }}</option>@endforeach</select>
+
+                <div class="pt-4 border-t border-[#E6E1D8] space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-[14px] font-semibold text-[#1E1B18]">
+                            Item Belanja (<span x-text="expenseItems.length" class="tabular-nums">1</span>)
+                        </div>
+                        <button type="button" @click="addExpenseItem()"
+                                class="px-3.5 py-1.5 rounded-full border border-[#082894] text-[#082894] hover:bg-[#082894] hover:text-white text-[12px] font-medium transition-colors">
+                            + Tambah Barang
+                        </button>
                     </div>
-                    <input type="number" name="items[0][total_price]" placeholder="Total Harga (Rp)" required class="input-warm tabular-nums">
+
+                    <div class="space-y-3">
+                        <template x-for="(item, idx) in expenseItems" :key="item.uid">
+                            <div class="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E1D8] space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[12px] font-medium text-[#5C564F]" x-text="'Barang #' + (idx + 1)"></span>
+                                    <button type="button" x-show="expenseItems.length > 1" @click="removeExpenseItem(idx)"
+                                            class="text-[12px] font-medium text-red-700 hover:underline">
+                                        Hapus
+                                    </button>
+                                </div>
+                                <input type="text"
+                                       :name="`items[${idx}][item_name]`"
+                                       x-model="item.item_name"
+                                       placeholder="Nama Barang (cth: Susu UHT)"
+                                       required
+                                       class="input-warm !bg-white">
+                                <div class="grid grid-cols-3 gap-2">
+                                    <select :name="`items[${idx}][category]`" x-model="item.category" class="input-warm !bg-white">
+                                        @foreach($expenseCategories as $ec)
+                                            <option value="{{ $ec }}">{{ $ec }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input type="number" step="0.01" min="0.01"
+                                           :name="`items[${idx}][quantity]`"
+                                           x-model="item.quantity"
+                                           placeholder="Qty"
+                                           required
+                                           class="input-warm !bg-white tabular-nums">
+                                    <select :name="`items[${idx}][unit]`" x-model="item.unit" class="input-warm !bg-white">
+                                        @foreach($expenseUnits as $eu)
+                                            <option value="{{ $eu }}">{{ $eu }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <input type="number" min="0"
+                                       :name="`items[${idx}][total_price]`"
+                                       x-model="item.total_price"
+                                       placeholder="Total Harga (Rp)"
+                                       required
+                                       class="input-warm !bg-white tabular-nums">
+                            </div>
+                        </template>
+                    </div>
+
+                    <button type="button" @click="addExpenseItem()"
+                            class="w-full py-2.5 rounded-full border border-dashed border-[#C7C0B5] text-[13px] font-medium text-[#5C564F] hover:border-[#082894] hover:text-[#082894] transition-colors">
+                        + Tambah Barang Lainnya
+                    </button>
                 </div>
-                <button type="submit" class="btn-primary w-full">Simpan Belanja</button>
+
+                <div class="pt-3 border-t border-[#E6E1D8] flex items-center justify-between">
+                    <span class="text-[13px] text-[#5C564F]">Total Belanja (<span x-text="expenseItems.length">1</span> barang)</span>
+                    <span class="text-[18px] font-semibold text-[#1E1B18] tabular-nums" x-text="formatRp(expenseGrandTotal())">Rp 0</span>
+                </div>
+
+                <button type="submit" class="btn-primary w-full">
+                    <span x-text="expenseItems.length > 1 ? `Simpan Belanja (${expenseItems.length} Barang)` : 'Simpan Belanja'"></span>
+                </button>
             </form>
         </div>
     </div>
@@ -574,9 +633,28 @@
     <script>
         function ownerPortal() {
             const p = new URLSearchParams(window.location.search).get('tab');
+            const defaultCat = @json($expenseCategories[0] ?? 'Bahan Minuman');
+            const defaultUnit = @json($expenseUnits[0] ?? 'pcs');
+            const makeExpenseItem = () => ({
+                uid: Date.now() + Math.random(),
+                item_name: '',
+                category: defaultCat,
+                quantity: 1,
+                unit: defaultUnit,
+                total_price: ''
+            });
             return {
                 tab: ['overview','expenses','stocks','reports','menus','qr','logs'].includes(p) ? p : 'overview',
                 menuModal: false, editMenuModal: false, editMenuData: {}, expenseModal: false, stockModal: false, usageModal: false,
+                expenseItems: [makeExpenseItem()],
+                addExpenseItem() { this.expenseItems.push(makeExpenseItem()); },
+                removeExpenseItem(idx) {
+                    if (this.expenseItems.length > 1) this.expenseItems.splice(idx, 1);
+                },
+                expenseGrandTotal() {
+                    return this.expenseItems.reduce((sum, it) => sum + (Number(it.total_price) || 0), 0);
+                },
+                formatRp(n) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(n) || 0); },
                 setTab(t) { this.tab = t; },
                 tabTitle() {
                     const map = { overview:'Ringkasan Bisnis', expenses:'Belanja Harian', stocks:'Pengelolaan Stok', reports:'Laporan Penjualan', menus:'Manajemen Menu', qr:'QR Code Meja', logs:'Log Aktivitas Kasir' };
