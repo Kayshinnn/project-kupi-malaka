@@ -77,8 +77,7 @@ const BagIcon = () => (
 function App() {
     const [screen, setScreen] = useState(() => {
         const p = new URLSearchParams(window.location.search).get('preview');
-        if (p) return 'menu';
-        return (INIT_TABLE && INIT_TABLE !== '-') ? 'menu' : 'welcome';
+        return p ? 'menu' : 'welcome';
     });
     const [orderType, setOrderType] = useState('Dine In');
     const [tableNumber, setTableNumber] = useState(INIT_TABLE && INIT_TABLE !== '-' ? INIT_TABLE : '01');
@@ -351,7 +350,9 @@ function App() {
                             <h1 className="text-[26px] font-semibold text-[#1E1B18] tracking-[-0.02em]">
                                 Pesan Menu
                             </h1>
-                            <p className="text-[14px] text-[#5C564F]">Pilih tipe pesanan Anda</p>
+                            <p className="text-[14px] text-[#5C564F]">
+                                {INIT_TABLE && INIT_TABLE !== '-' ? `Meja ${INIT_TABLE} · Pilih tipe pesanan Anda` : 'Pilih tipe pesanan Anda'}
+                            </p>
                         </div>
 
                         <div className="flex flex-col gap-3.5 pt-2">
