@@ -789,6 +789,111 @@ class OwnerDashboardController extends Controller
     }
 
     // ========================================================
+    // CETAK & EKSPOR PDF LAPORAN PENJUALAN (HARIAN / MINGGUAN / BULANAN / RENTANG)
+    // ========================================================
+    public function printSalesReport(Request $request)
+    {
+        $template      = $request->query('template', 'custom'); // daily | weekly | monthly | custom
+        $startDate     = $request->query('start_date');
+        $endDate       = $request->query('end_date');
+        $paymentMethod = $request->query('payment_method');
+        $status        = $request->query('status');
+
+        $nowWib = Carbon::now('Asia/Jakarta');
+
+        if ($template === 'daily') {
+            $s = $startDate ? Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay() : $nowWib->copy()->startOfDay();
+            $e = $s->copy()->endOfDay();
+            $templateLabel = 'Laporan Penjualan Harian';
+            $periodLabel   = $s->translatedFormat('d F Y');
+            $fileName      = 'Laporan_Penjualan_Harian_' . $s->format('d-m-Y');
+        } elseif ($template === 'weekly') {
+            $s = $nowWib->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+            $e = $nowWib->copy()->endOfWeek(Carbon::SUNDAY)->endOfDay();
+            $templateLabel = 'Laporan Penjualan Mingguan';
+            $periodLabel   = $s->translatedFormat('d M Y') . ' s/d ' . $e->translatedFormat('d M Y');
+            $fileName      = 'Laporan_Penjualan_Mingguan_' . $s->format('d-m-Y') . '_sd_' . $e->format('d-m-Y');
+        } elseif ($template === 'monthly') {
+            $s = $nowWib->copy()->startOfMonth()->startOfDay();
+            $e = $nowWib->copy()->endOfMonth()->endOfDay();
+            $templateLabel = 'Laporan Penjualan Bulanan';
+            $periodLabel   = $s->translatedFormat('F Y') . ' (' . $s->format('d/m/Y') . ' - ' . $e->format('d/m/Y') . ')';
+            $fileName      = 'Laporan_Penjualan_Bulanan_' . $s->format('d-m-Y') . '_sd_' . $e->format('d-m-Y');
+        } else {
+            if ($startDate && $endDate) {
+                $s = Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay();
+                $e = Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay();
+            } elseif ($startDate) {
+                $s = Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay();
+                $e = $s->copy()->endOfDay();
+            } elseif ($endDate) {
+                $s = Carbon::parse($endDate, 'Asia/Jakarta')->startOfDay();
+                $e = Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay();
+            } else {
+                $s = $nowWib->copy()->startOfMonth()->startOfDay();
+                $e = $nowWib->copy()->endOfMonth()->endOfDay();
+            }
+            $templateLabel = 'Laporan Penjualan';
+            $periodLabel   = $s->isSameDay($e)
+                ? $s->translatedFormat('d F Y')
+                : $s->translatedFormat('d M Y') . ' s/d ' . $e->translatedFormat('d M Y');
+            $fileName      = $s->isSameDay($e)
+                ? 'Laporan_Penjualan_' . $s->format('d-m-Y')
+                : 'Laporan_Penjualan_' . $s->format('d-m-Y') . '_sd_' . $e->format('d-m-Y');
+        }
+
+        $query = DB::table('orders')
+            ->whereBetween('created_at', [$s->copy()->timezone(config('app.timezone', 'Asia/Jakarta')), $e->copy()->timezone(config('app.timezone', 'Asia/Jakarta'))])
+            ->orderBy('created_at', 'asc');
+
+        if ($paymentMethod) {
+            $query->where('payment_method', $paymentMethod);
+        }
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        $orders = $query->get();
+
+        $validOrders   = $orders->filter(fn($o) => in_array($o->status, ['Sudah Dibayar', 'Selesai']));
+        $totalRevenue  = $validOrders->sum('total_amount');
+        $totalOrders   = $orders->count();
+        $paidOrders    = $validOrders->count();
+        $cashRevenue   = $validOrders->where('payment_method', 'Cash')->sum('total_amount');
+        $qrisRevenue   = $validOrders->where('payment_method', 'QRIS')->sum('total_amount');
+        $avgOrder      = $paidOrders > 0 ? round($totalRevenue / $paidOrders) : 0;
+
+        $orderIds = $validOrders->pluck('id')->toArray();
+        $topMenus = collect();
+        if (!empty($orderIds)) {
+            $topMenus = DB::table('order_items')
+                ->whereIn('order_id', $orderIds)
+                ->select('menu_name', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(subtotal) as total_sales'))
+                ->groupBy('menu_name')
+                ->orderByDesc('total_qty')
+                ->limit(5)
+                ->get();
+        }
+
+        return view('owner.sales-report-pdf', compact(
+            'template',
+            'templateLabel',
+            'periodLabel',
+            'fileName',
+            'orders',
+            'totalRevenue',
+            'totalOrders',
+            'paidOrders',
+            'cashRevenue',
+            'qrisRevenue',
+            'avgOrder',
+            'topMenus',
+            'paymentMethod',
+            'status'
+        ));
+    }
+
+    // ========================================================
     // PENGELOLAAN STOK BAHAN (FR-28, FR-30, FR-31)
     // ========================================================
     public function storeIngredient(Request $request)

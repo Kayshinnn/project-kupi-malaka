@@ -71,6 +71,7 @@ Route::prefix('owner')->group(function () {
     Route::post('/expenses/{id}/update', [OwnerDashboardController::class, 'updateExpense'])->name('owner.expenses.update');
     Route::match(['delete', 'post'], '/expenses/{id}/delete', [OwnerDashboardController::class, 'deleteExpense'])->name('owner.expenses.delete');
     Route::get('/expenses/report/pdf', [OwnerDashboardController::class, 'printExpenseReport'])->name('owner.expenses.report');
+    Route::get('/reports/sales/pdf', [OwnerDashboardController::class, 'printSalesReport'])->name('owner.reports.sales.pdf');
 
     // Pengelolaan Stok Bahan
     Route::post('/stocks/store', [OwnerDashboardController::class, 'storeIngredient'])->name('owner.stocks.store');

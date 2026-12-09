@@ -310,23 +310,51 @@
 
         <!-- TAB 4: LAPORAN PENJUALAN -->
         <section x-show="tab === 'reports'" x-cloak class="flex-1 px-5 md:px-8 py-8 space-y-6">
+            <!-- Bar Template Cepat Download PDF -->
+            <div class="bg-white border border-[#E6E1D8] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="text-[14px] font-semibold text-[#1E1B18]">Unduh Laporan Penjualan (PDF)</div>
+                    <p class="text-[12px] text-[#5C564F] mt-0.5">Pilih template periode cepat atau gunakan rentang tanggal di bawah. Nama file PDF otomatis menyesuaikan periode.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a :href="salesPdfUrl('daily')" target="_blank"
+                       class="px-4 py-2 rounded-full bg-[#F2EFE9] hover:bg-[#E9E4DB] border border-[#E6E1D8] text-[13px] font-medium text-[#1E1B18] transition-colors">
+                        PDF Harian
+                    </a>
+                    <a :href="salesPdfUrl('weekly')" target="_blank"
+                       class="px-4 py-2 rounded-full bg-[#F2EFE9] hover:bg-[#E9E4DB] border border-[#E6E1D8] text-[13px] font-medium text-[#1E1B18] transition-colors">
+                        PDF Mingguan
+                    </a>
+                    <a :href="salesPdfUrl('monthly')" target="_blank"
+                       class="px-4 py-2 rounded-full bg-[#F2EFE9] hover:bg-[#E9E4DB] border border-[#E6E1D8] text-[13px] font-medium text-[#1E1B18] transition-colors">
+                        PDF Bulanan
+                    </a>
+                    <a :href="salesPdfUrl('custom')" target="_blank"
+                       class="btn-primary !min-h-[38px] !py-2 !px-4 !text-[13px] inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                        Unduh PDF Rentang
+                    </a>
+                </div>
+            </div>
+
             <form method="GET" action="{{ route('owner.dashboard') }}" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
                 <input type="hidden" name="tab" value="reports">
-                <div><label class="block text-[12px] text-[#8A8279] mb-1">Dari Tanggal</label><input type="date" name="start_date" value="{{ request('start_date') }}" class="input-warm"></div>
-                <div><label class="block text-[12px] text-[#8A8279] mb-1">Sampai Tanggal</label><input type="date" name="end_date" value="{{ request('end_date') }}" class="input-warm"></div>
+                <div><label class="block text-[12px] text-[#8A8279] mb-1">Dari Tanggal</label><input type="date" name="start_date" x-model="reportStart" class="input-warm"></div>
+                <div><label class="block text-[12px] text-[#8A8279] mb-1">Sampai Tanggal</label><input type="date" name="end_date" x-model="reportEnd" class="input-warm"></div>
                 <div><label class="block text-[12px] text-[#8A8279] mb-1">Metode</label>
-                    <select name="payment_method" class="input-warm">
+                    <select name="payment_method" x-model="reportMethod" class="input-warm">
                         <option value="">Semua Metode</option>
-                        <option value="Cash" {{ request('payment_method') === 'Cash' ? 'selected' : '' }}>Cash</option>
-                        <option value="QRIS" {{ request('payment_method') === 'QRIS' ? 'selected' : '' }}>QRIS</option>
+                        <option value="Cash">Cash</option>
+                        <option value="QRIS">QRIS</option>
                     </select>
                 </div>
                 <div><label class="block text-[12px] text-[#8A8279] mb-1">Status</label>
-                    <select name="status" class="input-warm">
+                    <select name="status" x-model="reportStatus" class="input-warm">
                         <option value="">Semua Status</option>
-                        <option value="Selesai" {{ request('status') === 'Selesai' ? 'selected' : '' }}>Selesai</option>
-                        <option value="Sudah Dibayar" {{ request('status') === 'Sudah Dibayar' ? 'selected' : '' }}>Sudah Dibayar</option>
-                        <option value="Menunggu Pembayaran" {{ request('status') === 'Menunggu Pembayaran' ? 'selected' : '' }}>Menunggu Bayar</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Sudah Dibayar">Sudah Dibayar</option>
+                        <option value="Menunggu Pembayaran">Menunggu Bayar</option>
+                        <option value="Dibatalkan">Dibatalkan</option>
                     </select>
                 </div>
                 <button type="submit" class="btn-primary w-full">Terapkan Filter</button>
@@ -646,6 +674,24 @@
             return {
                 tab: ['overview','expenses','stocks','reports','menus','qr','logs'].includes(p) ? p : 'overview',
                 menuModal: false, editMenuModal: false, editMenuData: {}, expenseModal: false, stockModal: false, usageModal: false,
+                reportStart: @json(request('start_date', '')),
+                reportEnd: @json(request('end_date', '')),
+                reportMethod: @json(request('payment_method', '')),
+                reportStatus: @json(request('status', '')),
+                salesPdfUrl(template) {
+                    const params = new URLSearchParams();
+                    params.set('template', template);
+                    params.set('autoprint', '1');
+                    if (template === 'custom' || template === 'daily') {
+                        if (this.reportStart) params.set('start_date', this.reportStart);
+                    }
+                    if (template === 'custom') {
+                        if (this.reportEnd) params.set('end_date', this.reportEnd);
+                    }
+                    if (this.reportMethod) params.set('payment_method', this.reportMethod);
+                    if (this.reportStatus) params.set('status', this.reportStatus);
+                    return `{{ route('owner.reports.sales.pdf') }}?${params.toString()}`;
+                },
                 expenseItems: [makeExpenseItem()],
                 addExpenseItem() { this.expenseItems.push(makeExpenseItem()); },
                 removeExpenseItem(idx) {
